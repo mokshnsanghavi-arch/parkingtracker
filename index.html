@@ -312,6 +312,187 @@ body::after {
 
 .status-item { display: flex; align-items: center; gap: 6px; }
 .status-item .num { font-weight: 700; color: var(--cyan); }
+
+/* ════════════════════════════
+   PARKING GRID SECTION
+════════════════════════════ */
+#gridSection {
+  position: relative;
+  z-index: 1;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px 60px;
+}
+
+.grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.grid-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  font-size: .78rem;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend-dot.avail { background: rgba(0,255,136,.5); box-shadow: 0 0 6px var(--green); }
+.legend-dot.occup { background: rgba(255,77,109,.5); box-shadow: 0 0 6px var(--red); }
+
+/* counter badges */
+.counter-strip {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.counter {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.counter-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.counter-val.green { color: var(--green); }
+.counter-val.red   { color: var(--red);   }
+
+.counter-lbl {
+  font-size: .75rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* the grid */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .slot-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (max-width: 400px) {
+  .slot-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* individual slot */
+.slot {
+  border-radius: 14px;
+  padding: 14px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s, box-shadow .25s;
+  min-height: 108px;
+  cursor: default;
+}
+
+.slot:hover { transform: translateY(-4px); }
+
+/* ── available ── */
+.slot.avail {
+  background: rgba(0,255,136,.05);
+  border: 1.5px solid rgba(0,255,136,.35);
+  animation: avail-pulse 3s ease-in-out infinite;
+}
+
+@keyframes avail-pulse {
+  0%,100% { box-shadow: 0 0 0   0   rgba(0,255,136,.3); }
+  50%      { box-shadow: 0 0 0   6px rgba(0,255,136,.0); }
+}
+
+.slot.avail:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 28px rgba(0,255,136,.25);
+}
+
+/* ── occupied ── */
+.slot.occup {
+  background: rgba(255,77,109,.05);
+  border: 1.5px solid rgba(255,77,109,.35);
+}
+
+.slot.occup:hover {
+  box-shadow: 0 8px 28px rgba(255,77,109,.2);
+}
+
+/* top glow bar */
+.slot::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 10%; right: 10%;
+  height: 1px;
+  border-radius: 1px;
+  opacity: .7;
+}
+
+.slot.avail::before { background: var(--green); }
+.slot.occup::before { background: var(--red);   }
+
+.slot-num {
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+
+.slot-icon { font-size: 1.7rem; line-height: 1; }
+
+.slot-label {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.slot.avail .slot-label { color: var(--green); }
+.slot.occup .slot-label { color: var(--red);   }
+
+.slot-type {
+  font-size: .66rem;
+  color: var(--muted);
+}
 </style>
 </head>
 <body>
@@ -406,6 +587,42 @@ body::after {
   </div>
 </div>
 
+<!-- ── PARKING GRID ── -->
+<section id="gridSection">
+
+  <div class="grid-header">
+    <div class="grid-title">🅿️ Parking Lot — Live View</div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot avail"></span> Available</div>
+      <div class="legend-item"><span class="legend-dot occup"></span> Occupied</div>
+    </div>
+  </div>
+
+  <div class="counter-strip">
+    <div class="counter">
+      <div>
+        <div class="counter-val green" id="countAvail">—</div>
+        <div class="counter-lbl">Available</div>
+      </div>
+    </div>
+    <div class="counter">
+      <div>
+        <div class="counter-val red" id="countOccup">—</div>
+        <div class="counter-lbl">Occupied</div>
+      </div>
+    </div>
+    <div class="counter">
+      <div>
+        <div class="counter-val" style="color:var(--cyan)">20</div>
+        <div class="counter-lbl">Total Slots</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slot-grid" id="slotGrid"></div>
+
+</section>
+
 <script>
 function switchTab(tab) {
   document.querySelectorAll('.tab').forEach((t, i) =>
@@ -414,6 +631,60 @@ function switchTab(tab) {
   document.getElementById('loginForm').classList.toggle('active', tab === 'login');
   document.getElementById('registerForm').classList.toggle('active', tab === 'register');
 }
+
+// ── parking grid ──────────────────────────────────────────
+const SLOTS = [
+  { id:1,  status:'avail' },
+  { id:2,  status:'occup', type:'Car'  },
+  { id:3,  status:'avail' },
+  { id:4,  status:'occup', type:'Bike' },
+  { id:5,  status:'avail' },
+  { id:6,  status:'avail' },
+  { id:7,  status:'occup', type:'Car'  },
+  { id:8,  status:'avail' },
+  { id:9,  status:'occup', type:'Car'  },
+  { id:10, status:'avail' },
+  { id:11, status:'avail' },
+  { id:12, status:'occup', type:'Bike' },
+  { id:13, status:'avail' },
+  { id:14, status:'avail' },
+  { id:15, status:'occup', type:'Car'  },
+  { id:16, status:'avail' },
+  { id:17, status:'avail' },
+  { id:18, status:'avail' },
+  { id:19, status:'occup', type:'Bike' },
+  { id:20, status:'avail' },
+];
+
+const ICONS = { avail: '🅿️', Car: '🚗', Bike: '🏍️' };
+
+function buildGrid() {
+  const grid = document.getElementById('slotGrid');
+  grid.innerHTML = '';
+
+  SLOTS.forEach(s => {
+    const icon  = s.status === 'avail' ? ICONS.avail : ICONS[s.type];
+    const label = s.status === 'avail' ? 'Free' : 'Taken';
+    const type  = s.status === 'occup' ? s.type : '';
+
+    const div = document.createElement('div');
+    div.className = `slot ${s.status}`;
+    div.innerHTML = `
+      <span class="slot-num">P${String(s.id).padStart(2,'0')}</span>
+      <span class="slot-icon">${icon}</span>
+      <span class="slot-label">${label}</span>
+      ${type ? `<span class="slot-type">${type}</span>` : ''}
+    `;
+    grid.appendChild(div);
+  });
+
+  const occupied  = SLOTS.filter(s => s.status === 'occup').length;
+  const available = SLOTS.length - occupied;
+  document.getElementById('countAvail').textContent = available;
+  document.getElementById('countOccup').textContent = occupied;
+}
+
+buildGrid();
 </script>
 </body>
 </html>
