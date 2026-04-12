@@ -313,6 +313,61 @@ body::after {
 .status-item { display: flex; align-items: center; gap: 6px; }
 .status-item .num { font-weight: 700; color: var(--cyan); }
 
+/* ── grid section header ── */
+#gridSection .grid-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0;
+  margin-bottom: 24px;
+  background: rgba(7,7,15,.9);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+
+.grid-topbar .logo {
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--cyan), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.grid-topbar .right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.grid-topbar .greeting {
+  font-size: .82rem;
+  color: var(--muted);
+}
+
+.btn-logout {
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.btn-logout:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
 /* ════════════════════════════
    PARKING GRID SECTION
 ════════════════════════════ */
@@ -865,6 +920,14 @@ body::after {
 <!-- ── PARKING GRID ── -->
 <section id="gridSection" style="display:none">
 
+  <div class="grid-topbar">
+    <div class="logo">🅿️ SmartPark India</div>
+    <div class="right">
+      <span class="greeting" id="userGreeting"></span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
   <div class="grid-header">
     <div class="grid-title">🅿️ Parking Lot — Live View</div>
     <div class="legend">
@@ -1111,9 +1174,10 @@ function login() {
   const data  = localStorage.getItem('sp_user_' + phone);
 
   if (!data)                          { alert('Phone number not registered');  return; }
-  if (JSON.parse(data).pass !== pass) { alert('Wrong password');               return; }
+  const user = JSON.parse(data);
+  if (user.pass !== pass)             { alert('Wrong password');               return; }
 
-  showGrid();
+  showGrid(user.name);
 }
 
 function adminLogin() {
@@ -1124,12 +1188,21 @@ function adminLogin() {
     alert('Invalid admin credentials.\nUse  Phone: admin  |  Password: admin123');
     return;
   }
-  showGrid();
+  showGrid('Admin');
 }
 
-function showGrid() {
+function showGrid(label) {
+  document.getElementById('userGreeting').textContent  = label ? '👋 ' + label : '';
   document.getElementById('authPage').style.display    = 'none';
   document.getElementById('gridSection').style.display = 'block';
+}
+
+function logout() {
+  document.getElementById('gridSection').style.display = 'none';
+  document.getElementById('authPage').style.display    = 'flex';
+  document.getElementById('loginPhone').value = '';
+  document.getElementById('loginPass').value  = '';
+  switchTab('login');
 }
 </script>
 </body>
