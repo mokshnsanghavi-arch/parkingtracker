@@ -795,19 +795,19 @@ body::after {
           <label>Phone Number</label>
           <div class="input-wrap">
             <span class="ico">📱</span>
-            <input type="tel" placeholder="10-digit phone" maxlength="10">
+            <input id="loginPhone" type="tel" placeholder="10-digit phone" maxlength="10">
           </div>
         </div>
         <div class="field">
           <label>Password</label>
           <div class="input-wrap">
             <span class="ico">🔒</span>
-            <input type="password" placeholder="Enter password">
+            <input id="loginPass" type="password" placeholder="Enter password">
           </div>
         </div>
-        <button class="btn btn-primary">Login →</button>
+        <button class="btn btn-primary" onclick="login()">Login →</button>
         <div class="divider">or</div>
-        <button class="btn btn-ghost">🛡️ Admin Login</button>
+        <button class="btn btn-ghost" onclick="adminLogin()">🛡️ Admin Login</button>
       </div>
 
       <!-- REGISTER -->
@@ -816,31 +816,31 @@ body::after {
           <label>Full Name</label>
           <div class="input-wrap">
             <span class="ico">👤</span>
-            <input type="text" placeholder="Your full name">
+            <input id="regName" type="text" placeholder="Your full name">
           </div>
         </div>
         <div class="field">
           <label>Phone Number</label>
           <div class="input-wrap">
             <span class="ico">📱</span>
-            <input type="tel" placeholder="10-digit phone" maxlength="10">
+            <input id="regPhone" type="tel" placeholder="10-digit phone" maxlength="10">
           </div>
         </div>
         <div class="field">
           <label>Vehicle Number</label>
           <div class="input-wrap">
             <span class="ico">🚗</span>
-            <input type="text" placeholder="e.g. MH12AB1234">
+            <input id="regVehicle" type="text" placeholder="e.g. MH12AB1234">
           </div>
         </div>
         <div class="field">
           <label>Password</label>
           <div class="input-wrap">
             <span class="ico">🔒</span>
-            <input type="password" placeholder="Min 4 characters">
+            <input id="regPass" type="password" placeholder="Min 4 characters">
           </div>
         </div>
-        <button class="btn btn-primary">Create Account →</button>
+        <button class="btn btn-primary" onclick="register()">Create Account →</button>
       </div>
     </div>
 
@@ -863,7 +863,7 @@ body::after {
 </div>
 
 <!-- ── PARKING GRID ── -->
-<section id="gridSection">
+<section id="gridSection" style="display:none">
 
   <div class="grid-header">
     <div class="grid-title">🅿️ Parking Lot — Live View</div>
@@ -1083,6 +1083,54 @@ function buildGrid() {
 }
 
 buildGrid();
+
+// ── auth logic ────────────────────────────────────────────
+
+function register() {
+  const name    = document.getElementById('regName').value.trim();
+  const phone   = document.getElementById('regPhone').value.trim();
+  const vehicle = document.getElementById('regVehicle').value.trim().toUpperCase();
+  const pass    = document.getElementById('regPass').value;
+
+  if (!name)                         { alert('Enter your full name');                      return; }
+  if (!/^\d{10}$/.test(phone))       { alert('Enter a valid 10-digit phone number');       return; }
+  if (!vehicle)                      { alert('Enter your vehicle number');                 return; }
+  if (pass.length < 4)               { alert('Password must be at least 4 characters');   return; }
+  if (localStorage.getItem('sp_user_' + phone)) {
+                                       alert('Phone already registered. Please login.');   return; }
+
+  localStorage.setItem('sp_user_' + phone, JSON.stringify({ name, phone, vehicle, pass }));
+  alert('Account created! You can now log in.');
+  ['regName','regPhone','regVehicle','regPass'].forEach(id => document.getElementById(id).value = '');
+  switchTab('login');
+}
+
+function login() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const data  = localStorage.getItem('sp_user_' + phone);
+
+  if (!data)                          { alert('Phone number not registered');  return; }
+  if (JSON.parse(data).pass !== pass) { alert('Wrong password');               return; }
+
+  showGrid();
+}
+
+function adminLogin() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+
+  if (phone !== 'admin' || pass !== 'admin123') {
+    alert('Invalid admin credentials.\nUse  Phone: admin  |  Password: admin123');
+    return;
+  }
+  showGrid();
+}
+
+function showGrid() {
+  document.getElementById('authPage').style.display    = 'none';
+  document.getElementById('gridSection').style.display = 'block';
+}
 </script>
 </body>
 </html>
