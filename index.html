@@ -493,6 +493,93 @@ body::after {
   font-size: .66rem;
   color: var(--muted);
 }
+
+/* ════════════════════════════
+   PRICING
+════════════════════════════ */
+.pricing-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.price-card {
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.price-card.car {
+  background: rgba(0,212,255,.06);
+  border: 1px solid rgba(0,212,255,.25);
+}
+
+.price-card.bike {
+  background: rgba(0,255,136,.06);
+  border: 1px solid rgba(0,255,136,.25);
+}
+
+/* diagonal shimmer stripe */
+.price-card::after {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 90px; height: 90px;
+  border-radius: 50%;
+  opacity: .07;
+}
+
+.price-card.car::after  { background: var(--cyan);  }
+.price-card.bike::after { background: var(--green); }
+
+.price-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.price-info { flex: 1; min-width: 0; }
+
+.price-type {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.price-amount {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.price-card.car  .price-amount { color: var(--cyan);  }
+.price-card.bike .price-amount { color: var(--green); }
+
+.price-unit {
+  font-size: .72rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.price-note {
+  text-align: center;
+  font-size: .75rem;
+  color: var(--muted);
+  margin-bottom: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.price-note strong { color: var(--yellow); }
 </style>
 </head>
 <body>
@@ -618,6 +705,27 @@ body::after {
       </div>
     </div>
   </div>
+
+  <!-- pricing -->
+  <div class="pricing-row">
+    <div class="price-card car">
+      <span class="price-icon">🚗</span>
+      <div class="price-info">
+        <div class="price-type">Car</div>
+        <div class="price-amount">₹20</div>
+        <div class="price-unit">per hour</div>
+      </div>
+    </div>
+    <div class="price-card bike">
+      <span class="price-icon">🏍️</span>
+      <div class="price-info">
+        <div class="price-type">Bike</div>
+        <div class="price-amount">₹10</div>
+        <div class="price-unit">per hour</div>
+      </div>
+    </div>
+  </div>
+  <div class="price-note">Billed per hour · minimum 1 hr · <strong>Flat rate, no hidden charges</strong></div>
 
   <div class="slot-grid" id="slotGrid"></div>
 
