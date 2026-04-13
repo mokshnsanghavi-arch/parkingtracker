@@ -1331,6 +1331,8 @@ body::after {
 </div>
 
 <script>
+const API = '';  // same origin — server serves this file
+
 function switchTab(tab) {
   document.querySelectorAll('.tab').forEach((t, i) =>
     t.classList.toggle('active', (i === 0) === (tab === 'login'))
@@ -1338,6 +1340,9 @@ function switchTab(tab) {
   document.getElementById('loginForm').classList.toggle('active', tab === 'login');
   document.getElementById('registerForm').classList.toggle('active', tab === 'register');
 }
+
+// ── session state ──────────────────────────────────────────
+let currentUser = null;   // { name, phone }
 
 // ── modal state ───────────────────────────────────────────
 const RATES = { Car: 20, Bike: 10 };
@@ -1370,16 +1375,26 @@ function updateCost() {
   document.getElementById('costPreview').textContent = `₹${cost}`;
 }
 
-function confirmBooking() {
+async function confirmBooking() {
   const hrs = Math.max(1, parseInt(document.getElementById('durationInput').value) || 1);
   if (hrs < 1 || hrs > 12) { alert('Enter 1–12 hours.'); return; }
 
-  const slot = SLOTS.find(s => s.id === selectedSlot);
-  slot.status = 'occup';
-  slot.type   = selectedVehicle;
+  const res = await fetch(`${API}/api/book`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      phone:    currentUser.phone,
+      userName: currentUser.name,
+      slotId:   selectedSlot,
+      type:     selectedVehicle,
+      duration: hrs
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Booking failed'); return; }
 
   closeModal();
-  buildGrid();
+  await loadGrid();
 }
 
 // close overlay on backdrop click
@@ -1387,37 +1402,20 @@ document.getElementById('overlay').addEventListener('click', function(e) {
   if (e.target === this) closeModal();
 });
 
-// ── parking grid ───────────────────────────────────────────
-const SLOTS = [
-  { id:1,  status:'avail' },
-  { id:2,  status:'occup', type:'Car'  },
-  { id:3,  status:'avail' },
-  { id:4,  status:'occup', type:'Bike' },
-  { id:5,  status:'avail' },
-  { id:6,  status:'avail' },
-  { id:7,  status:'occup', type:'Car'  },
-  { id:8,  status:'avail' },
-  { id:9,  status:'occup', type:'Car'  },
-  { id:10, status:'avail' },
-  { id:11, status:'avail' },
-  { id:12, status:'occup', type:'Bike' },
-  { id:13, status:'avail' },
-  { id:14, status:'avail' },
-  { id:15, status:'occup', type:'Car'  },
-  { id:16, status:'avail' },
-  { id:17, status:'avail' },
-  { id:18, status:'avail' },
-  { id:19, status:'occup', type:'Bike' },
-  { id:20, status:'avail' },
-];
-
+// ── parking grid ──────────────────────────────────────────
 const ICONS = { avail: '🅿️', Car: '🚗', Bike: '🏍️' };
 
-function buildGrid() {
+async function loadGrid() {
+  const res   = await fetch(`${API}/api/slots`);
+  const slots = await res.json();
+  buildGrid(slots);
+}
+
+function buildGrid(slots) {
   const grid = document.getElementById('slotGrid');
   grid.innerHTML = '';
 
-  SLOTS.forEach(s => {
+  slots.forEach(s => {
     const icon  = s.status === 'avail' ? ICONS.avail : ICONS[s.type];
     const label = s.status === 'avail' ? 'Free' : 'Taken';
     const type  = s.status === 'occup' ? s.type : '';
@@ -1434,45 +1432,52 @@ function buildGrid() {
     grid.appendChild(div);
   });
 
-  const occupied  = SLOTS.filter(s => s.status === 'occup').length;
-  const available = SLOTS.length - occupied;
+  const occupied  = slots.filter(s => s.status === 'occup').length;
+  const available = slots.length - occupied;
   document.getElementById('countAvail').textContent = available;
   document.getElementById('countOccup').textContent = occupied;
 }
 
-buildGrid();
-
 // ── auth logic ────────────────────────────────────────────
 
-function register() {
+async function register() {
   const name    = document.getElementById('regName').value.trim();
   const phone   = document.getElementById('regPhone').value.trim();
   const vehicle = document.getElementById('regVehicle').value.trim().toUpperCase();
   const pass    = document.getElementById('regPass').value;
 
-  if (!name)                         { alert('Enter your full name');                      return; }
-  if (!/^\d{10}$/.test(phone))       { alert('Enter a valid 10-digit phone number');       return; }
-  if (!vehicle)                      { alert('Enter your vehicle number');                 return; }
-  if (pass.length < 4)               { alert('Password must be at least 4 characters');   return; }
-  if (localStorage.getItem('sp_user_' + phone)) {
-                                       alert('Phone already registered. Please login.');   return; }
+  if (!name)                   { alert('Enter your full name');                    return; }
+  if (!/^\d{10}$/.test(phone)) { alert('Enter a valid 10-digit phone number');     return; }
+  if (!vehicle)                { alert('Enter your vehicle number');               return; }
+  if (pass.length < 4)         { alert('Password must be at least 4 characters'); return; }
 
-  localStorage.setItem('sp_user_' + phone, JSON.stringify({ name, phone, vehicle, pass }));
+  const res  = await fetch(`${API}/api/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, phone, vehicle, pass })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Registration failed'); return; }
+
   alert('Account created! You can now log in.');
   ['regName','regPhone','regVehicle','regPass'].forEach(id => document.getElementById(id).value = '');
   switchTab('login');
 }
 
-function login() {
+async function login() {
   const phone = document.getElementById('loginPhone').value.trim();
   const pass  = document.getElementById('loginPass').value;
-  const data  = localStorage.getItem('sp_user_' + phone);
 
-  if (!data)                          { alert('Phone number not registered');  return; }
-  const user = JSON.parse(data);
-  if (user.pass !== pass)             { alert('Wrong password');               return; }
+  const res  = await fetch(`${API}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, pass })
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Login failed'); return; }
 
-  showGrid(user.name);
+  currentUser = { name: data.name, phone: data.phone };
+  showGrid(data.name);
 }
 
 function adminLogin() {
@@ -1488,13 +1493,15 @@ function adminLogin() {
   adminTab('overview');
 }
 
-function showGrid(label) {
+async function showGrid(label) {
   document.getElementById('userGreeting').textContent  = label ? '👋 ' + label : '';
   document.getElementById('authPage').style.display    = 'none';
   document.getElementById('gridSection').style.display = 'block';
+  await loadGrid();
 }
 
 function logout() {
+  currentUser = null;
   document.getElementById('gridSection').style.display  = 'none';
   document.getElementById('adminSection').style.display = 'none';
   document.getElementById('authPage').style.display     = 'flex';
@@ -1515,24 +1522,25 @@ function adminTab(name) {
   if (name === 'bookings')  renderAdminBookings();
 }
 
-function getHistory() {
-  try { return JSON.parse(localStorage.getItem('sp_history') || '[]'); } catch { return []; }
-}
-function saveHistory(h) { localStorage.setItem('sp_history', JSON.stringify(h)); }
+async function renderAdminOverview() {
+  const [slotsRes, bookingsRes] = await Promise.all([
+    fetch(`${API}/api/slots`),
+    fetch(`${API}/api/admin/bookings`)
+  ]);
+  const slots    = await slotsRes.json();
+  const bookings = await bookingsRes.json();
 
-function renderAdminOverview() {
-  const occupied  = SLOTS.filter(s => s.status === 'occup').length;
-  const available = SLOTS.filter(s => s.status === 'avail').length;
-  const hist      = getHistory();
-  const totalRev  = hist.reduce((a, b) => a + (b.cost || 0), 0);
-  const todayRev  = hist
-    .filter(h => new Date(h.date).toDateString() === new Date().toDateString())
+  const occupied  = slots.filter(s => s.status === 'occup').length;
+  const available = slots.filter(s => s.status === 'avail').length;
+  const totalRev  = bookings.reduce((a, b) => a + (b.cost || 0), 0);
+  const todayRev  = bookings
+    .filter(b => new Date(b.date).toDateString() === new Date().toDateString())
     .reduce((a, b) => a + (b.cost || 0), 0);
 
   document.getElementById('adminStatCards').innerHTML = `
     <div class="stat-card">
       <div class="stat-icon si-cyan">🅿️</div>
-      <div><div class="stat-val">${SLOTS.length}</div><div class="stat-lbl">Total Slots</div></div>
+      <div><div class="stat-val">${slots.length}</div><div class="stat-lbl">Total Slots</div></div>
     </div>
     <div class="stat-card">
       <div class="stat-icon si-green">🟢</div>
@@ -1548,21 +1556,24 @@ function renderAdminOverview() {
     </div>
   `;
 
-  const pct = Math.round((occupied / SLOTS.length) * 100);
+  const pct = Math.round((occupied / slots.length) * 100);
   document.getElementById('occFill').style.width = pct + '%';
-  document.getElementById('occLabel').textContent = `${occupied} of ${SLOTS.length} slots occupied (${pct}%)`;
+  document.getElementById('occLabel').textContent = `${occupied} of ${slots.length} slots occupied (${pct}%)`;
 
   document.getElementById('revSummary').innerHTML = `
     <div class="rev-row"><span class="rl">Total Revenue</span><span style="color:var(--green);font-weight:700;">₹${totalRev}</span></div>
     <div class="rev-row"><span class="rl">Today's Revenue</span><span style="color:var(--cyan);font-weight:700;">₹${todayRev}</span></div>
-    <div class="rev-row"><span class="rl">Total Bookings</span><span>${hist.length}</span></div>
+    <div class="rev-row"><span class="rl">Total Bookings</span><span>${bookings.length}</span></div>
   `;
 }
 
-function renderAdminSlots() {
+async function renderAdminSlots() {
+  const res   = await fetch(`${API}/api/slots`);
+  const slots = await res.json();
+
   const grid = document.getElementById('adminSlotGrid');
   grid.innerHTML = '';
-  SLOTS.forEach(s => {
+  slots.forEach(s => {
     const icon = s.status === 'avail' ? '🅿️' : (s.type === 'Bike' ? '🏍️' : '🚗');
     const div  = document.createElement('div');
     div.className = `slot ${s.status}`;
@@ -1581,30 +1592,30 @@ function renderAdminSlots() {
   });
 }
 
-function adminToggleSlot(e, id) {
+async function adminToggleSlot(e, id) {
   e.stopPropagation();
-  const s = SLOTS.find(x => x.id === id);
-  if (!s) return;
-  if (s.status === 'avail') {
-    s.status = 'occup'; s.type = 'Car';
-  } else {
-    s.status = 'avail'; s.type = null;
-  }
+  await fetch(`${API}/api/admin/toggle-slot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slotId: id })
+  });
   renderAdminSlots();
 }
 
-function adminClearAll() {
+async function adminClearAll() {
   if (!confirm('Free all occupied slots?')) return;
-  SLOTS.forEach(s => { s.status = 'avail'; s.type = null; });
+  await fetch(`${API}/api/admin/free-all`, { method: 'POST' });
   renderAdminSlots();
 }
 
-function renderAdminBookings() {
-  const hist = getHistory();
-  document.getElementById('bookingCount').textContent = `${hist.length} total booking(s)`;
+async function renderAdminBookings() {
+  const res      = await fetch(`${API}/api/admin/bookings`);
+  const bookings = await res.json();
+
+  document.getElementById('bookingCount').textContent = `${bookings.length} total booking(s)`;
   const el = document.getElementById('allBookings');
 
-  if (!hist.length) {
+  if (!bookings.length) {
     el.innerHTML = `<div class="empty-state"><span class="ei">📭</span>No bookings recorded yet.</div>`;
     return;
   }
@@ -1615,25 +1626,26 @@ function renderAdminBookings() {
         <th>Booking ID</th><th>User</th><th>Slot</th><th>Type</th><th>Duration</th><th>Amount</th><th>Date</th>
       </tr></thead>
       <tbody>
-        ${hist.map(h => `<tr>
-          <td><span class="badge-purple">${h.id}</span></td>
-          <td>${h.user}<br><span style="font-size:.72rem;color:var(--muted);">${h.phone}</span></td>
-          <td>P${h.slot}</td>
-          <td>${h.type === 'Bike' ? '🏍️' : '🚗'} ${h.type}</td>
-          <td>${h.duration} hr${h.duration > 1 ? 's' : ''}</td>
-          <td style="color:var(--green);font-weight:700;">₹${h.cost}</td>
-          <td style="color:var(--muted);font-size:.75rem;">${h.date}</td>
+        ${bookings.map(b => `<tr>
+          <td><span class="badge-purple">${b.booking_id}</span></td>
+          <td>${b.user_name}<br><span style="font-size:.72rem;color:var(--muted);">${b.phone}</span></td>
+          <td>P${b.slot_id}</td>
+          <td>${b.type === 'Bike' ? '🏍️' : '🚗'} ${b.type}</td>
+          <td>${b.duration} hr${b.duration > 1 ? 's' : ''}</td>
+          <td style="color:var(--green);font-weight:700;">₹${b.cost}</td>
+          <td style="color:var(--muted);font-size:.75rem;">${new Date(b.date).toLocaleString()}</td>
         </tr>`).join('')}
       </tbody>
     </table>
   `;
 }
 
-function exportCSV() {
-  const hist = getHistory();
-  if (!hist.length) { alert('No bookings to export.'); return; }
+async function exportCSV() {
+  const res      = await fetch(`${API}/api/admin/bookings`);
+  const bookings = await res.json();
+  if (!bookings.length) { alert('No bookings to export.'); return; }
   const rows = [['ID','User','Phone','Slot','Type','Duration','Amount','Date'],
-    ...hist.map(h => [h.id, h.user, h.phone, 'P'+h.slot, h.type, h.duration+'hr', '₹'+h.cost, h.date])];
+    ...bookings.map(b => [b.booking_id, b.user_name, b.phone, 'P'+b.slot_id, b.type, b.duration+'hr', '₹'+b.cost, b.date])];
   const csv = rows.map(r => r.join(',')).join('\n');
   const a = document.createElement('a');
   a.href = 'data:text/csv,' + encodeURIComponent(csv);
